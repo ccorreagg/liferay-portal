@@ -335,6 +335,16 @@ public class ObjectDefinitionImpl extends ObjectDefinitionBaseImpl {
 	}
 
 	@Override
+	public boolean isSyncRootObjectEntryStatus() {
+		return GetterUtil.getBoolean(
+			ObjectDefinitionSettingUtil.getValue(
+				ObjectDefinitionSettingConstants.
+					NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS,
+				getObjectDefinitionSettings()),
+			true);
+	}
+
+	@Override
 	public boolean isUnmodifiableSystemObject() {
 		if (!isModifiable() && isSystem()) {
 			return true;
