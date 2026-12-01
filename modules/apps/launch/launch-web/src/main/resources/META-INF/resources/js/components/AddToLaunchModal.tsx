@@ -16,8 +16,8 @@ import {
 	createLaunch,
 	createLaunchEntry,
 	isPublished,
-	listLaunchEntriesForAsset,
 	listLaunches,
+	listLaunchesForAsset,
 } from '../api/launches';
 
 import type {Observer} from '@clayui/modal/src/types';
@@ -90,13 +90,10 @@ function AddToLaunchModalContent({
 
 		async function load() {
 			try {
-				const launchEntries = await listLaunchEntriesForAsset(detail);
+				const launchesForAsset = await listLaunchesForAsset(detail);
 
 				const launchIds = new Set(
-					launchEntries.map(
-						(launchEntry) =>
-							launchEntry.r_launchSetToLaunchEntries_c_launchSetId
-					)
+					launchesForAsset.map((launch) => launch.id)
 				);
 
 				const launches = await listLaunches();
