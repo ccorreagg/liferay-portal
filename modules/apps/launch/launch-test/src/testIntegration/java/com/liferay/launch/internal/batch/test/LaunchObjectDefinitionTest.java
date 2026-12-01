@@ -64,7 +64,9 @@ public class LaunchObjectDefinitionTest {
 		Assert.assertFalse(
 			launchSetObjectDefinition.isSyncRootObjectEntryStatus());
 
-		for (String objectFieldName : new String[] {"hasErrors", "isPublishing"}) {
+		for (String objectFieldName :
+				new String[] {"hasErrors", "isPublishing"}) {
+
 			ObjectField objectField = _objectFieldLocalService.getObjectField(
 				launchSetObjectDefinition.getObjectDefinitionId(),
 				objectFieldName);

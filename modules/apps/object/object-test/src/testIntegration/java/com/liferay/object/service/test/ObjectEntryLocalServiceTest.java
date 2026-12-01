@@ -10923,6 +10923,7 @@ public class ObjectEntryLocalServiceTest {
 
 		_assertObjectEntryStatus(
 			WorkflowConstants.STATUS_SCHEDULED, objectEntryA);
+
 		_assertObjectEntryStatus(
 			WorkflowConstants.STATUS_APPROVED, objectEntryAA);
 
