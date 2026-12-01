@@ -7,6 +7,7 @@ package com.liferay.launch.internal.background.task;
 
 import com.liferay.launch.entry.manager.LaunchEntryManager;
 import com.liferay.launch.entry.manager.LaunchEntryManagerRegistry;
+import com.liferay.launch.internal.set.util.LaunchSetUtil;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectEntryLocalService;
@@ -34,6 +35,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.TransactionConfig;
 import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -86,6 +88,31 @@ public class LaunchSetPublishBackgroundTaskExecutor
 			return new BackgroundTaskResult(
 				BackgroundTaskConstants.STATUS_FAILED, message);
 		}
+
+		try {
+			return _execute(backgroundTask, launchSetObjectEntry);
+		}
+		finally {
+			_updateLaunchSetObjectEntry(
+				launchSetId, backgroundTask.getUserId(),
+				HashMapBuilder.<String, Serializable>put(
+					"isPublishing", false
+				).build());
+		}
+	}
+
+	@Override
+	public BackgroundTaskDisplay getBackgroundTaskDisplay(
+		BackgroundTask backgroundTask) {
+
+		return null;
+	}
+
+	private BackgroundTaskResult _execute(
+			BackgroundTask backgroundTask, ObjectEntry launchSetObjectEntry)
+		throws Exception {
+
+		long launchSetId = launchSetObjectEntry.getObjectEntryId();
 
 		if (launchSetObjectEntry.getStatus() ==
 				WorkflowConstants.STATUS_APPROVED) {
@@ -161,6 +188,12 @@ public class LaunchSetPublishBackgroundTaskExecutor
 				statusByUserId, launchSetObjectEntry.getObjectEntryId(),
 				WorkflowConstants.STATUS_DRAFT, serviceContext);
 
+			_updateLaunchSetObjectEntry(
+				launchSetId, userId,
+				HashMapBuilder.<String, Serializable>put(
+					"hasErrors", true
+				).build());
+
 			return new BackgroundTaskResult(
 				BackgroundTaskConstants.STATUS_FAILED, throwable.getMessage());
 		}
@@ -169,13 +202,6 @@ public class LaunchSetPublishBackgroundTaskExecutor
 		}
 
 		return BackgroundTaskResult.SUCCESS;
-	}
-
-	@Override
-	public BackgroundTaskDisplay getBackgroundTaskDisplay(
-		BackgroundTask backgroundTask) {
-
-		return null;
 	}
 
 	private void _publish(
@@ -225,6 +251,21 @@ public class LaunchSetPublishBackgroundTaskExecutor
 		_objectEntryLocalService.updateStatus(
 			serviceContext.getUserId(), launchSetObjectEntry.getObjectEntryId(),
 			WorkflowConstants.STATUS_APPROVED, serviceContext);
+	}
+
+	private void _updateLaunchSetObjectEntry(
+			long launchSetId, long userId, Map<String, Serializable> values)
+		throws PortalException {
+
+		ObjectEntry launchSetObjectEntry =
+			_objectEntryLocalService.fetchObjectEntry(launchSetId);
+
+		if (launchSetObjectEntry == null) {
+			return;
+		}
+
+		LaunchSetUtil.updateLaunchSetObjectEntry(
+			launchSetObjectEntry, userId, values);
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

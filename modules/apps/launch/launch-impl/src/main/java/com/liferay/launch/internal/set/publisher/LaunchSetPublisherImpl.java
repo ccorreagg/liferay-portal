@@ -66,6 +66,14 @@ public class LaunchSetPublisherImpl implements LaunchSetPublisher {
 				"Launch set " + launchSetId + " is already being published");
 		}
 
+		LaunchSetUtil.updateLaunchSetObjectEntry(
+			launchSetObjectEntry, userId,
+			HashMapBuilder.<String, Serializable>put(
+				"hasErrors", false
+			).put(
+				"isPublishing", true
+			).build());
+
 		_backgroundTaskManager.addBackgroundTask(
 			userId, BackgroundTaskConstants.GROUP_ID_DEFAULT, name, null,
 			LaunchSetPublishBackgroundTaskExecutor.class,

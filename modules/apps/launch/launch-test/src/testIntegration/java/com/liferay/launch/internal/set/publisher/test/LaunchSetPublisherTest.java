@@ -394,6 +394,8 @@ public class LaunchSetPublisherTest {
 			WorkflowConstants.STATUS_APPROVED,
 			launchSetObjectEntry.getStatus());
 
+		_assertHasErrors(true, launchSetObjectEntry);
+
 		// Launch set with launch entries that can all be published
 
 		_objectEntryLocalService.deleteObjectEntry(
@@ -424,6 +426,8 @@ public class LaunchSetPublisherTest {
 		Assert.assertEquals(
 			WorkflowConstants.STATUS_APPROVED,
 			launchSetObjectEntry.getStatus());
+
+		_assertHasErrors(false, launchSetObjectEntry);
 
 		// Object entry that is not a launch set
 
@@ -507,6 +511,32 @@ public class LaunchSetPublisherTest {
 
 		_launchSetPublisher.schedulePublish(
 			date, launchSetId, TestPropsValues.getUserId());
+
+		_assertScheduledDateAndStatus(date, WorkflowConstants.STATUS_SCHEDULED);
+
+		_assertStatus(WorkflowConstants.STATUS_DRAFT, launchEntryObjectEntry);
+
+		ObjectEntry scheduledLaunchEntryObjectEntry =
+			_addLaunchEntryObjectEntry(
+				launchSetId, RandomTestUtil.randomString(),
+				RandomTestUtil.randomInt(), RandomTestUtil.randomString());
+
+		_assertScheduledDateAndStatus(date, WorkflowConstants.STATUS_SCHEDULED);
+
+		_objectEntryLocalService.updateObjectEntry(
+			TestPropsValues.getUserId(),
+			scheduledLaunchEntryObjectEntry.getObjectEntryId(),
+			scheduledLaunchEntryObjectEntry.getObjectEntryFolderId(),
+			_getValues(scheduledLaunchEntryObjectEntry),
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId(), TestPropsValues.getUserId()));
+
+		_assertScheduledDateAndStatus(date, WorkflowConstants.STATUS_SCHEDULED);
+		_assertStatus(
+			WorkflowConstants.STATUS_APPROVED, scheduledLaunchEntryObjectEntry);
+
+		_objectEntryLocalService.deleteObjectEntry(
+			scheduledLaunchEntryObjectEntry.getObjectEntryId());
 
 		_assertScheduledDateAndStatus(date, WorkflowConstants.STATUS_SCHEDULED);
 
@@ -619,6 +649,17 @@ public class LaunchSetPublisherTest {
 			backgroundTasks.size());
 	}
 
+	private void _assertHasErrors(
+			boolean expectedHasErrors, ObjectEntry launchSetObjectEntry)
+		throws Exception {
+
+		Map<String, Serializable> values = _getValues(launchSetObjectEntry);
+
+		Assert.assertEquals(
+			expectedHasErrors, MapUtil.getBoolean(values, "hasErrors"));
+		Assert.assertFalse(MapUtil.getBoolean(values, "isPublishing"));
+	}
+
 	private void _assertPublishFails(long launchSetId, String messageSuffix) {
 		PortalException portalException = Assert.assertThrows(
 			PortalException.class,
@@ -687,6 +728,15 @@ public class LaunchSetPublisherTest {
 		Assert.assertEquals(
 			expectedDate.getTime() / Time.SECOND,
 			scheduledDateValue.getTime() / Time.SECOND);
+	}
+
+	private void _assertStatus(int expectedStatus, ObjectEntry objectEntry)
+		throws Exception {
+
+		objectEntry = _objectEntryLocalService.getObjectEntry(
+			objectEntry.getObjectEntryId());
+
+		Assert.assertEquals(expectedStatus, objectEntry.getStatus());
 	}
 
 	private List<BackgroundTask> _getBackgroundTasks(long launchSetId) {
