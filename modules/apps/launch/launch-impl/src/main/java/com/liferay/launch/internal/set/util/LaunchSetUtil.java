@@ -112,6 +112,12 @@ public class LaunchSetUtil {
 		if (status != WorkflowConstants.STATUS_APPROVED) {
 			serviceContext.setWorkflowAction(
 				WorkflowConstants.ACTION_SAVE_DRAFT);
+
+			if (status != WorkflowConstants.STATUS_DRAFT) {
+				ObjectEntryLocalServiceUtil.updateStatus(
+					userId, launchSetObjectEntry.getObjectEntryId(),
+					WorkflowConstants.STATUS_DRAFT, serviceContext);
+			}
 		}
 
 		Map<String, Serializable> launchSetValues =
