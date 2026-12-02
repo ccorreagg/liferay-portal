@@ -12,17 +12,14 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.osgi.util.ServiceTrackerFactory;
 import com.liferay.petra.sql.dsl.expression.Predicate;
-import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.ModelListenerException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.BaseModel;
 import com.liferay.portal.kernel.model.BaseModelListener;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ModelListener;
 import com.liferay.portal.kernel.model.ResourcedModel;
 import com.liferay.portal.kernel.model.ShardedModel;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 
 import org.osgi.framework.BundleContext;
@@ -98,29 +95,22 @@ public class LaunchEntryManagerServiceTrackerCustomizer
 			return;
 		}
 
-		Group companyGroup = _groupLocalService.getCompanyGroup(companyId);
 		Predicate predicate = LaunchUtil.getEqualsPredicate(
 			"className", objectDefinition.getObjectDefinitionId(), className);
 
 		for (long objectEntryId :
-				_objectEntryLocalService.getPrimaryKeys(
-					new Long[] {companyGroup.getGroupId()}, companyId,
-					objectDefinition.getUserId(),
-					objectDefinition.getObjectDefinitionId(),
+				LaunchUtil.getLaunchEntryIds(
+					objectDefinition,
 					predicate.and(
 						LaunchUtil.getEqualsPredicate(
 							"classPK", objectDefinition.getObjectDefinitionId(),
-							classPK)),
-					false, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null)) {
+							classPK)))) {
 
 			_objectEntryLocalService.deleteObjectEntry(objectEntryId);
 		}
 	}
 
 	private BundleContext _bundleContext;
-
-	@Reference
-	private GroupLocalService _groupLocalService;
 
 	@Reference
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;

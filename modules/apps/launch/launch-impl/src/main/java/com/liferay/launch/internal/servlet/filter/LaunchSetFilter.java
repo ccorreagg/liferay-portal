@@ -16,7 +16,6 @@ import com.liferay.object.service.ObjectEntryService;
 import com.liferay.petra.function.UnsafeSupplier;
 import com.liferay.petra.function.UnsafeSupplierValue;
 import com.liferay.petra.lang.SafeCloseable;
-import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.launch.LaunchSetMode;
@@ -24,11 +23,9 @@ import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.BaseModel;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
@@ -46,6 +43,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.Serializable;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -174,15 +172,22 @@ public class LaunchSetFilter extends BasePortalFilter {
 			return Collections.emptyList();
 		}
 
-		Group companyGroup = _groupLocalService.getCompanyGroup(companyId);
+		List<Map<String, Serializable>> launchEntryValuesList =
+			new ArrayList<>();
 
-		return _objectEntryLocalService.getValuesList(
-			companyGroup.getGroupId(), companyId, objectDefinition.getUserId(),
-			objectDefinition.getObjectDefinitionId(),
-			LaunchUtil.getEqualsPredicate(
-				"r_launchSetToLaunchEntries_c_launchSetId",
-				objectDefinition.getObjectDefinitionId(), launchSetId),
-			null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
+		for (long launchEntryId :
+				LaunchUtil.getLaunchEntryIds(
+					objectDefinition,
+					LaunchUtil.getEqualsPredicate(
+						"r_launchSetToLaunchEntries_c_launchSetId",
+						objectDefinition.getObjectDefinitionId(),
+						launchSetId))) {
+
+			launchEntryValuesList.add(
+				_objectEntryLocalService.getValues(launchEntryId));
+		}
+
+		return launchEntryValuesList;
 	}
 
 	private UnsafeSupplier<BaseModel<?>, PortalException>
@@ -341,9 +346,6 @@ public class LaunchSetFilter extends BasePortalFilter {
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		LaunchSetFilter.class);
-
-	@Reference
-	private GroupLocalService _groupLocalService;
 
 	@Reference
 	private LaunchEntryManagerRegistry _launchEntryManagerRegistry;

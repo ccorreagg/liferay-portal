@@ -7,22 +7,19 @@ package com.liferay.launch.internal.object.validation.rule;
 
 import com.liferay.launch.internal.util.LaunchUtil;
 import com.liferay.object.model.ObjectDefinition;
-import com.liferay.object.model.ObjectEntryTable;
 import com.liferay.object.scope.ObjectDefinitionScoped;
 import com.liferay.object.service.ObjectDefinitionLocalService;
-import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.validation.rule.ObjectValidationRuleEngine;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -76,11 +73,9 @@ public class LaunchEntryDuplicateObjectValidationRuleEngineImpl
 	private boolean _hasDuplicateLaunchEntry(Map<String, Object> inputObjects)
 		throws PortalException {
 
-		long companyId = CompanyThreadLocal.getCompanyId();
-
 		ObjectDefinition objectDefinition =
 			_objectDefinitionLocalService.fetchObjectDefinition(
-				companyId, "LaunchEntry");
+				CompanyThreadLocal.getCompanyId(), "LaunchEntry");
 
 		if (objectDefinition == null) {
 			return false;
@@ -89,17 +84,14 @@ public class LaunchEntryDuplicateObjectValidationRuleEngineImpl
 		Map<String, Object> entryDTO = (Map<String, Object>)inputObjects.get(
 			"entryDTO");
 
-		Predicate predicate = ObjectEntryTable.INSTANCE.objectEntryId.neq(
-			GetterUtil.getLong(entryDTO.get("id")));
-
 		long objectDefinitionId = objectDefinition.getObjectDefinitionId();
 		Map<String, Object> properties = (Map<String, Object>)entryDTO.get(
 			"properties");
 
-		predicate = predicate.and(
-			LaunchUtil.getEqualsPredicate(
-				"className", objectDefinitionId,
-				GetterUtil.getString(properties.get("className"))));
+		Predicate predicate = LaunchUtil.getEqualsPredicate(
+			"className", objectDefinitionId,
+			GetterUtil.getString(properties.get("className")));
+
 		predicate = predicate.and(
 			LaunchUtil.getEqualsPredicate(
 				"classPK", objectDefinitionId,
@@ -111,34 +103,21 @@ public class LaunchEntryDuplicateObjectValidationRuleEngineImpl
 					properties.get(
 						"r_launchSetToLaunchEntries_c_launchSetId"))));
 
-		Group companyGroup = _groupLocalService.getCompanyGroup(companyId);
+		List<Long> launchEntryIds = new ArrayList<>(
+			LaunchUtil.getLaunchEntryIds(objectDefinition, predicate));
 
-		long objectEntriesCount =
-			_objectEntryLocalService.getObjectEntriesCount(
-				companyGroup.getGroupId(),
-				GetterUtil.getString(entryDTO.get("defaultLanguageId")),
-				objectDefinition, predicate);
+		launchEntryIds.remove(GetterUtil.getLong(entryDTO.get("id")));
 
-		if (objectEntriesCount > 0) {
-			return true;
-		}
-
-		return false;
+		return !launchEntryIds.isEmpty();
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		LaunchEntryDuplicateObjectValidationRuleEngineImpl.class);
 
 	@Reference
-	private GroupLocalService _groupLocalService;
-
-	@Reference
 	private Language _language;
 
 	@Reference
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
-
-	@Reference
-	private ObjectEntryLocalService _objectEntryLocalService;
 
 }
