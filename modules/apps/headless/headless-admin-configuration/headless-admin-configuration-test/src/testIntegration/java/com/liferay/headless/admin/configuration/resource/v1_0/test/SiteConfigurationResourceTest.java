@@ -109,6 +109,7 @@ public class SiteConfigurationResourceTest
 		super.testPostSiteSiteConfiguration();
 
 		_testPostSiteSiteConfigurationFromConfigurationScreen();
+		_testPostSiteSiteConfigurationFromConfigurationScreenWithDifferentGroupKey();
 		_testPostSiteSiteConfigurationWithMissingExternalReferenceCode();
 		_testPostSiteSiteConfigurationWithMissingFactoryExternalReferenceCode();
 	}
@@ -305,6 +306,28 @@ public class SiteConfigurationResourceTest
 
 		assertEquals(randomSiteConfiguration, postSiteConfiguration);
 		assertValid(postSiteConfiguration);
+	}
+
+	private void _testPostSiteSiteConfigurationFromConfigurationScreenWithDifferentGroupKey()
+		throws Exception {
+
+		SiteConfiguration siteConfiguration =
+			_randomSiteConfigurationFromConfigurationScreen();
+
+		Map<String, Object> properties = siteConfiguration.getProperties();
+
+		Object groupKey = properties.put(
+			"groupKey",
+			StringBundler.concat(
+				testCompany.getWebId(), "--", RandomTestUtil.randomString()));
+
+		SiteConfiguration postSiteConfiguration =
+			testPostSiteSiteConfiguration_addSiteConfiguration(
+				siteConfiguration);
+
+		properties = postSiteConfiguration.getProperties();
+
+		Assert.assertEquals(groupKey, properties.get("groupKey"));
 	}
 
 	private void _testPostSiteSiteConfigurationWithMissingExternalReferenceCode()

@@ -83,8 +83,8 @@ public class ConfigurationScreenUtil {
 
 		String portablePropertyKey = scope.getPortablePropertyKey();
 
-		if ((portablePropertyKey != null) &&
-			(properties.get(portablePropertyKey) == null)) {
+		if (portablePropertyKey != null) {
+			properties.remove(portablePropertyKey);
 
 			properties.put(scope.getPropertyKey(), scopePK);
 
