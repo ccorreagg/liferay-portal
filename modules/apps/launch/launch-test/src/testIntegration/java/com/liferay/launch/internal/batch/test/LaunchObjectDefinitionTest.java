@@ -57,6 +57,8 @@ public class LaunchObjectDefinitionTest {
 				TestPropsValues.getCompanyId(), "LaunchSet");
 
 		Assert.assertTrue(launchSetObjectDefinition.isRootNode());
+		Assert.assertFalse(
+			launchSetObjectDefinition.isSyncRootObjectEntryStatus());
 
 		ObjectDefinition launchEntryObjectDefinition =
 			_objectDefinitionLocalService.getObjectDefinition(
