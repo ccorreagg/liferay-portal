@@ -14,6 +14,8 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -197,6 +199,14 @@ public class LaunchObjectDefinitionTest {
 		ObjectEntry launchEntryObjectEntry = _addObjectEntry(
 			launchEntryObjectDefinition,
 			_getLaunchEntryValues(launchSetObjectEntry));
+
+		Map<String, Serializable> values = launchEntryObjectEntry.getValues();
+
+		Assert.assertEquals(
+			StringBundler.concat(
+				values.get("className"), StringPool.POUND,
+				values.get("classPK")),
+			values.get("assetKey"));
 
 		Assert.assertEquals(
 			launchSetObjectEntry.getObjectEntryId(),
