@@ -16,8 +16,7 @@ import {
 	createLaunch,
 	createLaunchEntry,
 	isPublished,
-	listLaunches,
-	listLaunchesForAsset,
+	listLaunchesWithoutAsset,
 } from '../api/launches';
 
 import type {Observer} from '@clayui/modal/src/types';
@@ -90,24 +89,13 @@ function AddToLaunchModalContent({
 
 		async function load() {
 			try {
-				const launchesForAsset = await listLaunchesForAsset(detail);
-
-				const launchIds = new Set(
-					launchesForAsset.map((launch) => launch.id)
-				);
-
-				const launches = await listLaunches();
+				const launches = await listLaunchesWithoutAsset(detail);
 
 				if (canceled) {
 					return;
 				}
 
-				setLaunches(
-					launches.filter(
-						(launch) =>
-							!isPublished(launch) && !launchIds.has(launch.id)
-					)
-				);
+				setLaunches(launches.filter((launch) => !isPublished(launch)));
 				setStatus('picking');
 			}
 			catch (exception) {
