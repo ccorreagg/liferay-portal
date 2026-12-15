@@ -15646,6 +15646,7 @@ public class ObjectEntryLocalServiceTest {
 					objectDefinitionA.getPKObjectFieldName(),
 				objectEntryA.getObjectEntryId()
 			).build());
+
 		ObjectEntry objectEntryAA2 = _addObjectEntry(
 			0, objectDefinitionAA.getObjectDefinitionId(),
 			HashMapBuilder.<String, Serializable>put(
