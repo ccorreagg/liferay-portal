@@ -3054,143 +3054,8 @@ public class ObjectEntryLocalServiceTest {
 
 		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
 			workflowDefinitionLink);
-	}
 
-	@Test
-	public void testAddObjectEntryWithHierarchyAndWorkflowAndSyncRootObjectEntryStatus()
-		throws Exception {
-
-		ObjectDefinition objectDefinitionA =
-			ObjectDefinitionTestUtil.publishObjectDefinition();
-		ObjectDefinition objectDefinitionAA =
-			ObjectDefinitionTestUtil.publishObjectDefinition();
-
-		TreeTestUtil.bind(
-			_objectRelationshipLocalService,
-			Collections.singletonList(
-				ObjectRelationshipTestUtil.addObjectRelationship(
-					_objectRelationshipLocalService, objectDefinitionA,
-					objectDefinitionAA,
-					ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
-					"objectRelationship")));
-
-		_objectDefinitionSettingLocalService.addObjectDefinitionSetting(
-			TestPropsValues.getUserId(),
-			objectDefinitionA.getObjectDefinitionId(),
-			ObjectDefinitionSettingConstants.NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS,
-			StringPool.FALSE);
-
-		WorkflowDefinitionLink workflowDefinitionLinkA =
-			_updateWorkflowDefinitionLink(objectDefinitionA, "Single Approver");
-		WorkflowDefinitionLink workflowDefinitionLinkAA =
-			_updateWorkflowDefinitionLink(
-				objectDefinitionAA, "Single Approver");
-
-		// Add a root node
-
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext();
-
-		serviceContext.setWorkflowAction(WorkflowConstants.ACTION_PUBLISH);
-
-		ObjectEntry objectEntryA = _addObjectEntry(
-			0, objectDefinitionA, Collections.emptyMap(), serviceContext);
-
-		_assertObjectEntryStatus(
-			WorkflowConstants.STATUS_PENDING, objectEntryA);
-
-		WorkflowInstanceLink workflowInstanceLink =
-			_workflowInstanceLinkLocalService.getWorkflowInstanceLink(
-				TestPropsValues.getCompanyId(),
-				objectEntryA.getNonzeroGroupId(),
-				objectDefinitionA.getClassName(),
-				objectEntryA.getObjectEntryId());
-
-		// Add a root descendant node
-
-		Map<String, Serializable> values =
-			HashMapBuilder.<String, Serializable>put(
-				"r_objectRelationship_" +
-					objectDefinitionA.getPKObjectFieldName(),
-				objectEntryA.getObjectEntryId()
-			).build();
-
-		ObjectEntry objectEntryAA1 = _addObjectEntry(
-			0, objectDefinitionAA, values, serviceContext);
-
-		Assert.assertEquals(
-			objectEntryA.getObjectEntryId(),
-			objectEntryAA1.getRootObjectEntryId());
-
-		_assertObjectEntryStatus(
-			WorkflowConstants.STATUS_PENDING, objectEntryAA1);
-
-		Assert.assertNotNull(
-			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
-				TestPropsValues.getCompanyId(),
-				objectEntryAA1.getNonzeroGroupId(),
-				objectDefinitionAA.getClassName(),
-				objectEntryAA1.getObjectEntryId()));
-
-		_assertWorkflowInstanceLink(
-			workflowInstanceLink, objectDefinitionA, objectEntryA);
-
-		// Update a root descendant node
-
-		_objectEntryLocalService.updateObjectEntry(
-			TestPropsValues.getUserId(), objectEntryAA1.getObjectEntryId(),
-			objectEntryAA1.getObjectEntryFolderId(), values, serviceContext);
-
-		_assertObjectEntryStatus(
-			WorkflowConstants.STATUS_PENDING, objectEntryAA1);
-
-		_assertWorkflowInstanceLink(
-			workflowInstanceLink, objectDefinitionA, objectEntryA);
-
-		// Delete a root descendant node
-
-		_objectEntryLocalService.deleteObjectEntry(
-			objectEntryAA1.getObjectEntryId());
-
-		_assertWorkflowInstanceLink(
-			workflowInstanceLink, objectDefinitionA, objectEntryA);
-
-		// Delete a root node
-
-		ObjectEntry objectEntryAA2 = _addObjectEntry(
-			0, objectDefinitionAA, values, serviceContext);
-
-		Assert.assertNotNull(
-			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
-				TestPropsValues.getCompanyId(),
-				objectEntryAA2.getNonzeroGroupId(),
-				objectDefinitionAA.getClassName(),
-				objectEntryAA2.getObjectEntryId()));
-
-		_objectEntryLocalService.deleteObjectEntry(
-			objectEntryA.getObjectEntryId());
-
-		Assert.assertNull(
-			_objectEntryLocalService.fetchObjectEntry(
-				objectEntryAA2.getObjectEntryId()));
-		Assert.assertNull(
-			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
-				TestPropsValues.getCompanyId(),
-				objectEntryAA2.getNonzeroGroupId(),
-				objectDefinitionAA.getClassName(),
-				objectEntryAA2.getObjectEntryId()));
-
-		TreeTestUtil.deleteObjectDefinitionHierarchy(
-			_objectDefinitionLocalService,
-			new String[] {
-				objectDefinitionA.getName(), objectDefinitionAA.getName()
-			},
-			_objectEntryLocalService, _objectRelationshipLocalService);
-
-		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
-			workflowDefinitionLinkA);
-		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
-			workflowDefinitionLinkAA);
+		_testAddObjectEntryWithHierarchyAndWorkflowAndSyncRootObjectEntryStatus();
 	}
 
 	@Test
@@ -11045,6 +10910,9 @@ public class ObjectEntryLocalServiceTest {
 				objectDefinitionAAA.getName()
 			},
 			_objectEntryLocalService, _objectRelationshipLocalService);
+
+		_testUpdateStatusWithHierarchyAndSyncRootObjectEntryStatus(false);
+		_testUpdateStatusWithHierarchyAndSyncRootObjectEntryStatus(true);
 	}
 
 	@Test
@@ -11185,14 +11053,6 @@ public class ObjectEntryLocalServiceTest {
 				objectDefinitionA.getName(), objectDefinitionAA.getName()
 			},
 			_objectEntryLocalService, _objectRelationshipLocalService);
-	}
-
-	@Test
-	public void testUpdateStatusWithHierarchyAndSyncRootObjectEntryStatus()
-		throws Exception {
-
-		_testUpdateStatusWithHierarchyAndSyncRootObjectEntryStatus(false);
-		_testUpdateStatusWithHierarchyAndSyncRootObjectEntryStatus(true);
 	}
 
 	@Test
@@ -13242,6 +13102,142 @@ public class ObjectEntryLocalServiceTest {
 			_objectDefinitionLocalService.deleteObjectDefinition(
 				childObjectDefinition);
 		}
+	}
+
+	private void _testAddObjectEntryWithHierarchyAndWorkflowAndSyncRootObjectEntryStatus()
+		throws Exception {
+
+		ObjectDefinition objectDefinitionA =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+		ObjectDefinition objectDefinitionAA =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		TreeTestUtil.bind(
+			_objectRelationshipLocalService,
+			Collections.singletonList(
+				ObjectRelationshipTestUtil.addObjectRelationship(
+					_objectRelationshipLocalService, objectDefinitionA,
+					objectDefinitionAA,
+					ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
+					"objectRelationship")));
+
+		_objectDefinitionSettingLocalService.addObjectDefinitionSetting(
+			TestPropsValues.getUserId(),
+			objectDefinitionA.getObjectDefinitionId(),
+			ObjectDefinitionSettingConstants.NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS,
+			StringPool.FALSE);
+
+		WorkflowDefinitionLink workflowDefinitionLinkA =
+			_updateWorkflowDefinitionLink(objectDefinitionA, "Single Approver");
+		WorkflowDefinitionLink workflowDefinitionLinkAA =
+			_updateWorkflowDefinitionLink(
+				objectDefinitionAA, "Single Approver");
+
+		// Add a root node
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext();
+
+		serviceContext.setWorkflowAction(WorkflowConstants.ACTION_PUBLISH);
+
+		ObjectEntry objectEntryA = _addObjectEntry(
+			0, objectDefinitionA, Collections.emptyMap(), serviceContext);
+
+		_assertObjectEntryStatus(
+			WorkflowConstants.STATUS_PENDING, objectEntryA);
+
+		WorkflowInstanceLink workflowInstanceLink =
+			_workflowInstanceLinkLocalService.getWorkflowInstanceLink(
+				TestPropsValues.getCompanyId(),
+				objectEntryA.getNonzeroGroupId(),
+				objectDefinitionA.getClassName(),
+				objectEntryA.getObjectEntryId());
+
+		// Add a root descendant node
+
+		Map<String, Serializable> values =
+			HashMapBuilder.<String, Serializable>put(
+				"r_objectRelationship_" +
+					objectDefinitionA.getPKObjectFieldName(),
+				objectEntryA.getObjectEntryId()
+			).build();
+
+		ObjectEntry objectEntryAA1 = _addObjectEntry(
+			0, objectDefinitionAA, values, serviceContext);
+
+		Assert.assertEquals(
+			objectEntryA.getObjectEntryId(),
+			objectEntryAA1.getRootObjectEntryId());
+
+		_assertObjectEntryStatus(
+			WorkflowConstants.STATUS_PENDING, objectEntryAA1);
+
+		Assert.assertNotNull(
+			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
+				TestPropsValues.getCompanyId(),
+				objectEntryAA1.getNonzeroGroupId(),
+				objectDefinitionAA.getClassName(),
+				objectEntryAA1.getObjectEntryId()));
+
+		_assertWorkflowInstanceLink(
+			workflowInstanceLink, objectDefinitionA, objectEntryA);
+
+		// Update a root descendant node
+
+		_objectEntryLocalService.updateObjectEntry(
+			TestPropsValues.getUserId(), objectEntryAA1.getObjectEntryId(),
+			objectEntryAA1.getObjectEntryFolderId(), values, serviceContext);
+
+		_assertObjectEntryStatus(
+			WorkflowConstants.STATUS_PENDING, objectEntryAA1);
+
+		_assertWorkflowInstanceLink(
+			workflowInstanceLink, objectDefinitionA, objectEntryA);
+
+		// Delete a root descendant node
+
+		_objectEntryLocalService.deleteObjectEntry(
+			objectEntryAA1.getObjectEntryId());
+
+		_assertWorkflowInstanceLink(
+			workflowInstanceLink, objectDefinitionA, objectEntryA);
+
+		// Delete a root node
+
+		ObjectEntry objectEntryAA2 = _addObjectEntry(
+			0, objectDefinitionAA, values, serviceContext);
+
+		Assert.assertNotNull(
+			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
+				TestPropsValues.getCompanyId(),
+				objectEntryAA2.getNonzeroGroupId(),
+				objectDefinitionAA.getClassName(),
+				objectEntryAA2.getObjectEntryId()));
+
+		_objectEntryLocalService.deleteObjectEntry(
+			objectEntryA.getObjectEntryId());
+
+		Assert.assertNull(
+			_objectEntryLocalService.fetchObjectEntry(
+				objectEntryAA2.getObjectEntryId()));
+		Assert.assertNull(
+			_workflowInstanceLinkLocalService.fetchWorkflowInstanceLink(
+				TestPropsValues.getCompanyId(),
+				objectEntryAA2.getNonzeroGroupId(),
+				objectDefinitionAA.getClassName(),
+				objectEntryAA2.getObjectEntryId()));
+
+		TreeTestUtil.deleteObjectDefinitionHierarchy(
+			_objectDefinitionLocalService,
+			new String[] {
+				objectDefinitionA.getName(), objectDefinitionAA.getName()
+			},
+			_objectEntryLocalService, _objectRelationshipLocalService);
+
+		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
+			workflowDefinitionLinkA);
+		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
+			workflowDefinitionLinkAA);
 	}
 
 	private void _testAddObjectEntryWithJavaDelegateObjectValidationRule(
