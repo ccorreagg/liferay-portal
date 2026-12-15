@@ -1480,114 +1480,10 @@ public class ObjectDefinitionLocalServiceTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition3);
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition4);
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition5);
-	}
 
-	@Test
-	public void testAddObjectDefinitionWithSyncRootObjectEntryStatus()
-		throws Exception {
+		// Sync root object entry status
 
-		String objectDefinitionName = ObjectDefinitionTestUtil.getRandomName();
-		String objectDefinitionSettingValue = RandomTestUtil.randomString();
-
-		// Invalid setting value
-
-		AssertUtils.assertFailure(
-			ObjectDefinitionSettingValueException.InvalidValue.class,
-			StringBundler.concat(
-				"The value ", objectDefinitionSettingValue, " of setting \"",
-				ObjectDefinitionSettingConstants.
-					NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS,
-				"\" is invalid for object definition \"", objectDefinitionName,
-				"\""),
-			() -> _publishCustomObjectDefinition(
-				objectDefinitionName, ObjectDefinitionConstants.SCOPE_COMPANY,
-				Collections.singletonList(
-					new ObjectDefinitionSettingBuilder(
-					).name(
-						ObjectDefinitionSettingConstants.
-							NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
-					).value(
-						objectDefinitionSettingValue
-					).build())));
-
-		// Object definitions outside of a hierarchy
-
-		ObjectDefinition objectDefinitionA = _publishCustomObjectDefinition(
-			ObjectDefinitionTestUtil.getRandomName(),
-			ObjectDefinitionConstants.SCOPE_COMPANY,
-			Collections.singletonList(
-				new ObjectDefinitionSettingBuilder(
-				).name(
-					ObjectDefinitionSettingConstants.
-						NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
-				).value(
-					StringPool.FALSE
-				).build()));
-		ObjectDefinition objectDefinitionAA = _publishCustomObjectDefinition(
-			ObjectDefinitionTestUtil.getRandomName(),
-			ObjectDefinitionConstants.SCOPE_COMPANY,
-			Collections.singletonList(
-				new ObjectDefinitionSettingBuilder(
-				).name(
-					ObjectDefinitionSettingConstants.
-						NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
-				).value(
-					StringPool.FALSE
-				).build()));
-
-		Assert.assertTrue(objectDefinitionA.isSyncRootObjectEntryStatus());
-		Assert.assertTrue(objectDefinitionAA.isSyncRootObjectEntryStatus());
-
-		// Root object definition with the setting
-
-		TreeTestUtil.bind(
-			objectDefinitionA.getObjectDefinitionId(),
-			objectDefinitionAA.getObjectDefinitionId(),
-			_objectRelationshipLocalService);
-
-		objectDefinitionA = _objectDefinitionLocalService.getObjectDefinition(
-			objectDefinitionA.getObjectDefinitionId());
-
-		Assert.assertFalse(objectDefinitionA.isSyncRootObjectEntryStatus());
-
-		// Root descendant object definition with the setting
-
-		objectDefinitionAA = _objectDefinitionLocalService.getObjectDefinition(
-			objectDefinitionAA.getObjectDefinitionId());
-
-		Assert.assertTrue(objectDefinitionAA.isSyncRootObjectEntryStatus());
-
-		// Root object definition without the setting
-
-		ObjectDefinition objectDefinitionB = _publishCustomObjectDefinition(
-			ObjectDefinitionTestUtil.getRandomName(),
-			ObjectDefinitionConstants.SCOPE_COMPANY, Collections.emptyList());
-		ObjectDefinition objectDefinitionBB = _publishCustomObjectDefinition(
-			ObjectDefinitionTestUtil.getRandomName(),
-			ObjectDefinitionConstants.SCOPE_COMPANY, Collections.emptyList());
-
-		TreeTestUtil.bind(
-			objectDefinitionB.getObjectDefinitionId(),
-			objectDefinitionBB.getObjectDefinitionId(),
-			_objectRelationshipLocalService);
-
-		objectDefinitionB = _objectDefinitionLocalService.getObjectDefinition(
-			objectDefinitionB.getObjectDefinitionId());
-
-		Assert.assertTrue(objectDefinitionB.isSyncRootObjectEntryStatus());
-
-		TreeTestUtil.deleteObjectDefinitionHierarchy(
-			_objectDefinitionLocalService,
-			new String[] {
-				objectDefinitionA.getName(), objectDefinitionAA.getName()
-			},
-			_objectEntryLocalService, _objectRelationshipLocalService);
-		TreeTestUtil.deleteObjectDefinitionHierarchy(
-			_objectDefinitionLocalService,
-			new String[] {
-				objectDefinitionB.getName(), objectDefinitionBB.getName()
-			},
-			_objectEntryLocalService, _objectRelationshipLocalService);
+		_testAddObjectDefinitionWithSyncRootObjectEntryStatus();
 	}
 
 	@Test
@@ -6042,6 +5938,113 @@ public class ObjectDefinitionLocalServiceTest {
 					objectDefinition);
 			}
 		}
+	}
+
+	private void _testAddObjectDefinitionWithSyncRootObjectEntryStatus()
+		throws Exception {
+
+		String objectDefinitionName = ObjectDefinitionTestUtil.getRandomName();
+		String objectDefinitionSettingValue = RandomTestUtil.randomString();
+
+		// Invalid setting value
+
+		AssertUtils.assertFailure(
+			ObjectDefinitionSettingValueException.InvalidValue.class,
+			StringBundler.concat(
+				"The value ", objectDefinitionSettingValue, " of setting \"",
+				ObjectDefinitionSettingConstants.
+					NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS,
+				"\" is invalid for object definition \"", objectDefinitionName,
+				"\""),
+			() -> _publishCustomObjectDefinition(
+				objectDefinitionName, ObjectDefinitionConstants.SCOPE_COMPANY,
+				Collections.singletonList(
+					new ObjectDefinitionSettingBuilder(
+					).name(
+						ObjectDefinitionSettingConstants.
+							NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
+					).value(
+						objectDefinitionSettingValue
+					).build())));
+
+		// Object definitions outside of a hierarchy
+
+		ObjectDefinition objectDefinitionA = _publishCustomObjectDefinition(
+			ObjectDefinitionTestUtil.getRandomName(),
+			ObjectDefinitionConstants.SCOPE_COMPANY,
+			Collections.singletonList(
+				new ObjectDefinitionSettingBuilder(
+				).name(
+					ObjectDefinitionSettingConstants.
+						NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
+				).value(
+					StringPool.FALSE
+				).build()));
+		ObjectDefinition objectDefinitionAA = _publishCustomObjectDefinition(
+			ObjectDefinitionTestUtil.getRandomName(),
+			ObjectDefinitionConstants.SCOPE_COMPANY,
+			Collections.singletonList(
+				new ObjectDefinitionSettingBuilder(
+				).name(
+					ObjectDefinitionSettingConstants.
+						NAME_SYNC_ROOT_OBJECT_ENTRY_STATUS
+				).value(
+					StringPool.FALSE
+				).build()));
+
+		Assert.assertTrue(objectDefinitionA.isSyncRootObjectEntryStatus());
+		Assert.assertTrue(objectDefinitionAA.isSyncRootObjectEntryStatus());
+
+		// Root object definition with the setting
+
+		TreeTestUtil.bind(
+			objectDefinitionA.getObjectDefinitionId(),
+			objectDefinitionAA.getObjectDefinitionId(),
+			_objectRelationshipLocalService);
+
+		objectDefinitionA = _objectDefinitionLocalService.getObjectDefinition(
+			objectDefinitionA.getObjectDefinitionId());
+
+		Assert.assertFalse(objectDefinitionA.isSyncRootObjectEntryStatus());
+
+		// Root descendant object definition with the setting
+
+		objectDefinitionAA = _objectDefinitionLocalService.getObjectDefinition(
+			objectDefinitionAA.getObjectDefinitionId());
+
+		Assert.assertTrue(objectDefinitionAA.isSyncRootObjectEntryStatus());
+
+		// Root object definition without the setting
+
+		ObjectDefinition objectDefinitionB = _publishCustomObjectDefinition(
+			ObjectDefinitionTestUtil.getRandomName(),
+			ObjectDefinitionConstants.SCOPE_COMPANY, Collections.emptyList());
+		ObjectDefinition objectDefinitionBB = _publishCustomObjectDefinition(
+			ObjectDefinitionTestUtil.getRandomName(),
+			ObjectDefinitionConstants.SCOPE_COMPANY, Collections.emptyList());
+
+		TreeTestUtil.bind(
+			objectDefinitionB.getObjectDefinitionId(),
+			objectDefinitionBB.getObjectDefinitionId(),
+			_objectRelationshipLocalService);
+
+		objectDefinitionB = _objectDefinitionLocalService.getObjectDefinition(
+			objectDefinitionB.getObjectDefinitionId());
+
+		Assert.assertTrue(objectDefinitionB.isSyncRootObjectEntryStatus());
+
+		TreeTestUtil.deleteObjectDefinitionHierarchy(
+			_objectDefinitionLocalService,
+			new String[] {
+				objectDefinitionA.getName(), objectDefinitionAA.getName()
+			},
+			_objectEntryLocalService, _objectRelationshipLocalService);
+		TreeTestUtil.deleteObjectDefinitionHierarchy(
+			_objectDefinitionLocalService,
+			new String[] {
+				objectDefinitionB.getName(), objectDefinitionBB.getName()
+			},
+			_objectEntryLocalService, _objectRelationshipLocalService);
 	}
 
 	private void _testDeleteCustomObjectDefinitionWithAssetListEntry()
